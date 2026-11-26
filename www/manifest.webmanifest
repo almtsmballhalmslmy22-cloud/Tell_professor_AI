@@ -1,0 +1,23 @@
+
+{
+  "id": "./",
+  "name": "Tell Professor AI",
+  "short_name": "Professor AI",
+  "description": "منصتك الذكية لكل شيء",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090817",
+  "theme_color": "#090817",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
