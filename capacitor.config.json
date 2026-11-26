@@ -1,0 +1,6 @@
+{
+  "appId": "com.tellprofessor.ai",
+  "appName": "Tell Professor AI",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
