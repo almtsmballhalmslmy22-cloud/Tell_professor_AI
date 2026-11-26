@@ -24,9 +24,7 @@ const firebaseConfig = {
   measurementId: "G-GFET594NSB"
 };
 
-// Google Apps Script
-const API_URL = "https://script.google.com/macros/s/AKfycbxCrXROzx9GDsjJrh4ukg7gE94OPbojstKmpsTZ89DQJ443JKCOETO2c3Q1Knyhfmcx2A/exec";
-
+// Google Apps Scriptconst API_URL = "https://script.google.com/macros/s/AKfycbzEC966Ks4XPeyvtp_CP8h5ONwBtIejJTptJNOqHYjwN5wXcWX3b0mhBaN7Kr5hAQVYBg/exec";
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
