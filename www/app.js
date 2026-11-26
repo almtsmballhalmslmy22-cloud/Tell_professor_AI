@@ -8,13 +8,13 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
-  onAuthStateChanged,
-  signOut
+  signOut,
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-// إعدادات Firebase الخاصة بمشروعك
+// Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyDYI_WCQSrSnEtDXJWMnft3aO_PQUP8gtA",
+  apiKey: "ضع_API_KEY_الخاص_بمشروعك_هنا",
   authDomain: "tell-professor-ai.firebaseapp.com",
   projectId: "tell-professor-ai",
   storageBucket: "tell-professor-ai.firebasestorage.app",
@@ -23,317 +23,324 @@ const firebaseConfig = {
   measurementId: "G-XEXTHG073M"
 };
 
-// اتصال Firebase
+// Google Apps Script deployment URL
+const API_URL = "https://script.google.com/macros/s/AKfycbxCrXROzx9GDsjJrh4ukg7gE94OPbojstKmpsTZ89DQJ443JKCOETO2c3Q1Knyhfmcx2A/exec";
+
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
 
-// رابط خادم الذكاء الاصطناعي الحالي
-const API_URL = "https://script.google.com/macros/s/AKfycbxCrXROzx9GDsjJrh4ukg7gE94OPbojstKmpsTZ89DQJ443JKCOETO2c3Q1Knyhfmcx2A/exec";
+setPersistence(auth, browserLocalPersistence).catch(console.error);
 
-// عناصر تسجيل الدخول
-const authGate = document.getElementById("authGate");
-const appContent = document.getElementById("appContent");
-const authEmail = document.getElementById("authEmail");
-const authPassword = document.getElementById("authPassword");
-const authMessage = document.getElementById("authMessage");
-const loginBtn = document.getElementById("loginBtn");
-const signupBtn = document.getElementById("signupBtn");
-const googleBtn = document.getElementById("googleBtn");
-const logoutBtn = document.getElementById("logoutBtn");
-const userEmail = document.getElementById("userEmail");
+const $ = (id) => document.getElementById(id);
 
-function showAuthMessage(message, isError = true) {
+const authGate = $("authGate");
+const appContent = $("appContent");
+const authEmail = $("authEmail");
+const authPassword = $("authPassword");
+const authMessage = $("authMessage");
+const loginBtn = $("loginBtn");
+const signupBtn = $("signupBtn");
+const googleBtn = $("googleBtn");
+const logoutBtn = $("logoutBtn");
+const userEmail = $("userEmail");
+
+const messages = $("messages");
+const promptInput = $("prompt");
+const sendBtn = $("send");
+const modeTitle = $("modeTitle");
+
+const galleryBtn = $("galleryBtn");
+const cameraBtn = $("cameraBtn");
+const galleryInput = $("galleryInput");
+const cameraInput = $("cameraInput");
+const imagePreview = $("imagePreview");
+const previewImage = $("previewImage");
+const removeImageBtn = $("removeImage");
+const clearBtn = $("clear");
+const generateBtn = $("generateBtn");
+
+let currentTool = "Chat";
+let selectedImage = null;
+let imageObjectUrl = null;
+let isSending = false;
+
+function showAuthMessage(message, error = true) {
+  if (!authMessage) return;
   authMessage.textContent = message;
-  authMessage.classList.toggle("success", !isError);
+  authMessage.style.color = error ? "#ff7777" : "#65e6a5";
 }
 
-function setAuthButtonsDisabled(disabled) {
-  loginBtn.disabled = disabled;
-  signupBtn.disabled = disabled;
-  googleBtn.disabled = disabled;
-}
-
-function getFirebaseError(error) {
-  const code = error.code || "";
-
-  const messages = {
+function authErrorMessage(error) {
+  const errors = {
+    "auth/email-already-in-use": "البريد الإلكتروني مستخدم بالفعل.",
     "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
-    "auth/missing-password": "اكتب كلمة المرور.",
-    "auth/weak-password": "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
-    "auth/email-already-in-use": "هذا البريد مسجل بالفعل. جرّب تسجيل الدخول.",
-    "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة.",
-    "auth/user-not-found": "لا يوجد حساب بهذا البريد.",
+    "auth/weak-password": "كلمة المرور يجب أن تكون 6 أحرف على الأقل.",
+    "auth/user-not-found": "الحساب غير موجود.",
     "auth/wrong-password": "كلمة المرور غير صحيحة.",
-    "auth/popup-closed-by-user": "أغلقت نافذة Google قبل إكمال الدخول.",
-    "auth/popup-blocked": "المتصفح منع نافذة Google المنبثقة.",
-    "auth/unauthorized-domain": "هذا النطاق غير مسموح له في إعدادات Firebase.",
-    "auth/network-request-failed": "تحقق من اتصال الإنترنت وحاول مرة أخرى."
+    "auth/invalid-credential": "بيانات تسجيل الدخول غير صحيحة.",
+    "auth/too-many-requests": "محاولات كثيرة. انتظر قليلًا ثم حاول.",
+    "auth/unauthorized-domain": "أضف عنوان التطبيق إلى Firebase Authorized domains.",
+    "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول."
   };
 
-  return messages[code] || error.message || "حدث خطأ غير معروف.";
+  return errors[error?.code] || error?.message || "حدث خطأ في الحساب.";
 }
 
-// إنشاء حساب جديد بالبريد الإلكتروني
-signupBtn.addEventListener("click", async () => {
-  const email = authEmail.value.trim();
-  const password = authPassword.value;
+// Login
+loginBtn?.addEventListener("click", async () => {
+  const email = authEmail?.value.trim();
+  const password = authPassword?.value || "";
 
   if (!email || !password) {
-    showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور أولاً.");
+    showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور.");
     return;
   }
 
-  setAuthButtonsDisabled(true);
-  showAuthMessage("جاري إنشاء الحساب...", false);
-
-  try {
-    await createUserWithEmailAndPassword(auth, email, password);
-    showAuthMessage("تم إنشاء الحساب بنجاح.", false);
-  } catch (error) {
-    showAuthMessage(getFirebaseError(error));
-  } finally {
-    setAuthButtonsDisabled(false);
-  }
-});
-
-// تسجيل الدخول بالبريد الإلكتروني
-loginBtn.addEventListener("click", async () => {
-  const email = authEmail.value.trim();
-  const password = authPassword.value;
-
-  if (!email || !password) {
-    showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور أولاً.");
-    return;
-  }
-
-  setAuthButtonsDisabled(true);
-  showAuthMessage("جاري تسجيل الدخول...", false);
+  loginBtn.disabled = true;
+  showAuthMessage("جارٍ تسجيل الدخول...", false);
 
   try {
     await signInWithEmailAndPassword(auth, email, password);
-    showAuthMessage("تم تسجيل الدخول بنجاح.", false);
   } catch (error) {
-    showAuthMessage(getFirebaseError(error));
+    showAuthMessage(authErrorMessage(error));
   } finally {
-    setAuthButtonsDisabled(false);
+    loginBtn.disabled = false;
   }
 });
 
-// تسجيل الدخول باستخدام Google
-googleBtn.addEventListener("click", async () => {
-  setAuthButtonsDisabled(true);
-  showAuthMessage("جاري فتح تسجيل الدخول باستخدام Google...", false);
+// Sign up
+signupBtn?.addEventListener("click", async () => {
+  const email = authEmail?.value.trim();
+  const password = authPassword?.value || "";
+
+  if (!email || !password) {
+    showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور.");
+    return;
+  }
+
+  if (password.length < 6) {
+    showAuthMessage("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+    return;
+  }
+
+  signupBtn.disabled = true;
+  showAuthMessage("جارٍ إنشاء الحساب...", false);
+
+  try {
+    await createUserWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    showAuthMessage(authErrorMessage(error));
+  } finally {
+    signupBtn.disabled = false;
+  }
+});
+
+// Google login
+googleBtn?.addEventListener("click", async () => {
+  googleBtn.disabled = true;
+  showAuthMessage("جارٍ فتح Google...", false);
 
   try {
     await signInWithPopup(auth, googleProvider);
   } catch (error) {
-    showAuthMessage(getFirebaseError(error));
+    showAuthMessage(authErrorMessage(error));
   } finally {
-    setAuthButtonsDisabled(false);
+    googleBtn.disabled = false;
   }
 });
 
-// تسجيل الخروج
-logoutBtn.addEventListener("click", async () => {
+// Logout
+logoutBtn?.addEventListener("click", async () => {
   try {
     await signOut(auth);
   } catch (error) {
-    alert("تعذر تسجيل الخروج: " + getFirebaseError(error));
+    alert(authErrorMessage(error));
   }
 });
 
-// الاحتفاظ بتسجيل الدخول ومراقبة حالة الحساب
-async function startAuthentication() {
-  try {
-    await setPersistence(auth, browserLocalPersistence);
-  } catch (error) {
-    console.warn("تعذر حفظ جلسة الدخول:", error);
-  }
+// Authentication state
+onAuthStateChanged(auth, (user) => {
+  if (authGate) authGate.hidden = Boolean(user);
+  if (appContent) appContent.hidden = !user;
+  if (userEmail) userEmail.textContent = user?.email || "";
+});
 
-  onAuthStateChanged(auth, user => {
-    if (user) {
-      authGate.hidden = true;
-      appContent.hidden = false;
-      userEmail.textContent = user.email || "حساب Google";
-    } else {
-      appContent.hidden = true;
-      authGate.hidden = false;
-      userEmail.textContent = "";
-    }
-  });
-}
-
-startAuthentication();
-
-// عناصر الشات والصور
-const messages = document.getElementById("messages");
-const promptBox = document.getElementById("prompt");
-const sendBtn = document.getElementById("send");
-const modeTitle = document.getElementById("modeTitle");
-
-const galleryInput = document.getElementById("galleryInput");
-const cameraInput = document.getElementById("cameraInput");
-const galleryBtn = document.getElementById("galleryBtn");
-const cameraBtn = document.getElementById("cameraBtn");
-const generateBtn = document.getElementById("generateBtn");
-const imagePreview = document.getElementById("imagePreview");
-const previewImage = document.getElementById("previewImage");
-const removeImage = document.getElementById("removeImage");
-
-let selectedTool = "Chat";
-let selectedImage = null;
-
-function addMessage(role, text) {
-  const row = document.createElement("div");
-  row.className = "message " + role;
-
-  const avatar = document.createElement("div");
-  avatar.className = "avatar";
-  avatar.textContent = role === "user" ? "YOU" : "TP";
-
-  const bubble = document.createElement("div");
-  bubble.className = "bubble";
-  bubble.textContent = text;
-
-  row.append(avatar, bubble);
-  messages.appendChild(row);
-  messages.scrollTop = messages.scrollHeight;
-
-  return bubble;
-}
-
-// اختيار الأدوات
-document.querySelectorAll(".tool").forEach(button => {
+// Tool selection
+document.querySelectorAll(".tool").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll(".tool").forEach(item =>
-      item.classList.remove("active")
-    );
+    document.querySelectorAll(".tool").forEach((item) => {
+      item.classList.remove("active");
+    });
 
     button.classList.add("active");
-    selectedTool = button.dataset.tool;
+    currentTool = button.dataset.tool || button.textContent.trim() || "Chat";
 
-    modeTitle.textContent =
-      selectedTool === "Chat"
-        ? "محادثة جديدة"
-        : "وضع " + selectedTool;
-
-    if (selectedTool !== "Chat") {
-      addMessage(
-        "assistant",
-        "تم اختيار وضع " + selectedTool + ". اكتب طلبك وسأساعدك."
-      );
+    if (modeTitle) modeTitle.textContent = currentTool;
+    if (promptInput) {
+      promptInput.placeholder = `اكتب سؤالك في ${currentTool}...`;
     }
   });
 });
 
-// فتح المعرض والكاميرا
-galleryBtn.addEventListener("click", () => galleryInput.click());
-cameraBtn.addEventListener("click", () => cameraInput.click());
+// Add message to chat
+function addMessage(text, sender = "ai", imageUrl = null) {
+  if (!messages) return;
 
-// تحميل الصورة المختارة
-function loadImage(file) {
+  const element = document.createElement("div");
+  element.className = `message ${sender}`;
+
+  const textElement = document.createElement("div");
+  textElement.className = "message-text";
+  textElement.textContent = text;
+  element.appendChild(textElement);
+
+  if (imageUrl) {
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = "الصورة المرفقة";
+    image.className = "chat-image";
+    element.appendChild(image);
+  }
+
+  messages.appendChild(element);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+// Convert image to Base64
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const comma = result.indexOf(",");
+
+      if (comma < 0) {
+        reject(new Error("تعذرت قراءة الصورة."));
+        return;
+      }
+
+      resolve(result.slice(comma + 1));
+    };
+
+    reader.onerror = () => reject(new Error("حدث خطأ أثناء قراءة الصورة."));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Select image
+async function handleImage(file) {
   if (!file) return;
 
-  if (!file.type.startsWith("image/")) {
-    addMessage("assistant", "من فضلك اختر ملف صورة صحيح.");
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowed.includes(file.type)) {
+    alert("اختر صورة JPG أو PNG أو WEBP.");
     return;
   }
 
   if (file.size > 3 * 1024 * 1024) {
-    addMessage("assistant", "حجم الصورة أكبر من 3 ميجابايت. اختر صورة أصغر.");
+    alert("حجم الصورة يجب ألا يتجاوز 3 ميجابايت.");
     return;
   }
 
-  const reader = new FileReader();
+  try {
+    const base64 = await fileToBase64(file);
 
-  reader.onload = () => {
     selectedImage = {
       mimeType: file.type,
-      data: String(reader.result).split(",")[1]
+      data: base64
     };
 
-    previewImage.src = reader.result;
-    imagePreview.hidden = false;
+    if (imageObjectUrl) URL.revokeObjectURL(imageObjectUrl);
+    imageObjectUrl = URL.createObjectURL(file);
 
-    addMessage("assistant", "تم اختيار الصورة. اكتب سؤالك عنها ثم اضغط إرسال.");
-  };
-
-  reader.onerror = () => {
-    addMessage("assistant", "لم أتمكن من قراءة الصورة.");
-  };
-
-  reader.readAsDataURL(file);
+    if (previewImage) previewImage.src = imageObjectUrl;
+    if (imagePreview) imagePreview.hidden = false;
+  } catch (error) {
+    selectedImage = null;
+    alert(error.message);
+  }
 }
 
-galleryInput.addEventListener("change", () => {
-  loadImage(galleryInput.files[0]);
+galleryBtn?.addEventListener("click", () => galleryInput?.click());
+cameraBtn?.addEventListener("click", () => cameraInput?.click());
+
+galleryInput?.addEventListener("change", async () => {
+  await handleImage(galleryInput.files?.[0]);
   galleryInput.value = "";
 });
 
-cameraInput.addEventListener("change", () => {
-  loadImage(cameraInput.files[0]);
+cameraInput?.addEventListener("change", async () => {
+  await handleImage(cameraInput.files?.[0]);
   cameraInput.value = "";
 });
 
-// إزالة الصورة
-removeImage.addEventListener("click", () => {
+// Remove selected image
+removeImageBtn?.addEventListener("click", () => {
   selectedImage = null;
-  previewImage.removeAttribute("src");
-  imagePreview.hidden = true;
+
+  if (imageObjectUrl) URL.revokeObjectURL(imageObjectUrl);
+  imageObjectUrl = null;
+
+  if (previewImage) previewImage.src = "";
+  if (imagePreview) imagePreview.hidden = true;
 });
 
-// زر توليد الصور - يحتاج خدمة توليد منفصلة
-generateBtn.addEventListener("click", () => {
-  addMessage(
-    "assistant",
-    "توليد الصور لم يتم ربطه بالخادم بعد. الزر موجود، لكن الميزة نفسها لم تُفعّل."
-  );
-});
-
-// إرسال الرسالة
+// Send message and image
 async function sendMessage() {
-  const text = promptBox.value.trim();
+  if (isSending) return;
 
-  if ((!text && !selectedImage) || sendBtn.disabled) return;
+  const message = promptInput?.value.trim() || "";
 
-  const messageText = text || "حلل الصورة واشرح ما يظهر فيها.";
-
-  addMessage("user", messageText);
-
-  if (selectedImage) {
-    const userImage = document.createElement("div");
-    userImage.className = "message user";
-
-    const image = document.createElement("img");
-    image.src =
-      "data:" + selectedImage.mimeType + ";base64," + selectedImage.data;
-    image.alt = "الصورة المرسلة";
-    image.style.maxWidth = "180px";
-    image.style.maxHeight = "180px";
-    image.style.borderRadius = "12px";
-
-    userImage.appendChild(image);
-    messages.appendChild(userImage);
+  if (!message && !selectedImage) {
+    alert("اكتب رسالة أو اختر صورة.");
+    return;
   }
 
-  promptBox.value = "";
-  sendBtn.disabled = true;
+  isSending = true;
+  if (sendBtn) sendBtn.disabled = true;
 
-  const waiting = addMessage("assistant", "جاري التفكير...");
+  let loadingElement = null;
 
   try {
+    const imageToSend = selectedImage
+      ? {
+          mimeType: selectedImage.mimeType,
+          data: selectedImage.data
+        }
+      : null;
+
+    const imageForDisplay = imageObjectUrl;
+
     const payload = {
-      message:
-        selectedTool === "Chat"
-          ? messageText
-          : "[" + selectedTool + "] " + messageText
+      message: message || "اشرح محتوى الصورة.",
+      tool: currentTool,
+      image: imageToSend
     };
 
-    if (selectedImage) {
-      payload.image = selectedImage;
-    }
+    addMessage(
+      message || "اشرح الصورة.",
+      "user",
+      imageForDisplay
+    );
 
+    if (promptInput) promptInput.value = "";
+
+    selectedImage = null;
+    if (imageObjectUrl) URL.revokeObjectURL(imageObjectUrl);
+    imageObjectUrl = null;
+
+    if (previewImage) previewImage.src = "";
+    if (imagePreview) imagePreview.hidden = true;
+
+    loadingElement = document.createElement("div");
+    loadingElement.className = "message ai";
+    loadingElement.textContent = "Professor AI يفكر...";
+    messages?.appendChild(loadingElement);
+
+    // Send plain JSON text. The Apps Script reads e.postData.contents.
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
@@ -343,47 +350,49 @@ async function sendMessage() {
       redirect: "follow"
     });
 
-    const raw = await response.text();
+    const responseText = await response.text();
     let data;
 
     try {
-      data = JSON.parse(raw);
+      data = JSON.parse(responseText);
     } catch {
-      throw new Error("استجابة غير مفهومة من الخادم.");
+      throw new Error("استجابة الخادم ليست JSON. تأكد من نشر إصدار Apps Script الصحيح.");
     }
 
-    if (!response.ok || data.success === false || data.error) {
-      throw new Error(data.error || "حدث خطأ في الاتصال بالخادم.");
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || `خطأ في الخادم: ${response.status}`);
     }
 
-    waiting.textContent =
-      data.reply || data.text || "وصل رد فارغ من الخادم.";
-
-    selectedImage = null;
-    imagePreview.hidden = true;
-    previewImage.removeAttribute("src");
+    addMessage(data.reply || "لم يصل رد من الذكاء الاصطناعي.", "ai");
 
   } catch (error) {
-    waiting.textContent =
-      "تعذر الاتصال بالذكاء الاصطناعي: " +
-      (error.message || "خطأ غير معروف");
+    console.error("Send error:", error);
+    addMessage("تعذر إرسال الرسالة: " + error.message, "ai");
   } finally {
-    sendBtn.disabled = false;
-    promptBox.focus();
+    loadingElement?.remove();
+    isSending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    promptInput?.focus();
   }
 }
 
-sendBtn.addEventListener("click", sendMessage);
+sendBtn?.addEventListener("click", sendMessage);
 
-promptBox.addEventListener("keydown", event => {
+promptInput?.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     sendMessage();
   }
 });
 
-// مسح المحادثة
-document.getElementById("clear").addEventListener("click", () => {
-  messages.innerHTML =
-    '<div class="message assistant"><div class="avatar">TP</div><div class="bubble">بدأنا محادثة جديدة. اسألني أي سؤال! ✨</div></div>';
+// Clear conversation
+clearBtn?.addEventListener("click", () => {
+  if (messages) messages.innerHTML = "";
 });
+
+// Image generation placeholder
+generateBtn?.addEventListener("click", () => {
+  alert("توليد الصور غير مفعّل في الخادم الحالي.");
+});
+
+console.log("Tell Professor AI is ready.");
