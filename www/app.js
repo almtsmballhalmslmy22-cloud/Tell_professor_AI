@@ -533,6 +533,7 @@ function showPlusMessage(message, error = false) {
 // 12. SUBSCRIPTION INFO
 // =====================================
 
+
 async function loadSubscriptionInfo() {
   try {
     const idToken = await getIdToken();
@@ -543,6 +544,7 @@ async function loadSubscriptionInfo() {
     });
 
     const number =
+      data.paymentNumber ||
       data.vodafoneNumber ||
       data.vodafoneCashNumber ||
       data.phoneNumber ||
