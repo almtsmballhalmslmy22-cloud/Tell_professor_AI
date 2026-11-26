@@ -1,39 +1,73 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090b1b">
-<title>Tell Professor AI</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b1b">
+  <title>Tell Professor AI</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><div class="logo">TP</div><div><b>Tell Professor</b><small>AI ASSISTANT</small></div></div>
+    <div class="brand">
+      <div class="logo">TP</div>
+      <div><b>Tell Professor</b><small>AI ASSISTANT</small></div>
+    </div>
     <span class="status"><i></i> ONLINE</span>
   </header>
+
   <main>
     <section class="welcome">
       <div class="eyebrow">YOUR AI MULTI-TOOL</div>
       <h1>أهلاً بيك في <span>Tell Professor AI</span></h1>
-      <p>اسأل، اتعلم، اكتب، وترجم في مكان واحد.</p>
+      <p>اسأل، اتعلم، اكتب، ترجم وحلّل الصور في مكان واحد.</p>
     </section>
-    <nav class="tools" aria-label="الأدوات">
+
+    <nav class="tools">
       <button class="tool active" data-tool="Chat">💬 Chat</button>
       <button class="tool" data-tool="Vision">👁 Vision</button>
-      <button class="tool" data-tool="Voice">🎙 Voice</button>
       <button class="tool" data-tool="Writer">✍ Writer</button>
       <button class="tool" data-tool="Translate">🌐 Translate</button>
       <button class="tool" data-tool="Study">📚 Study</button>
       <button class="tool" data-tool="Summary">📝 Summary</button>
       <button class="tool" data-tool="Code">💻 Code</button>
     </nav>
+
     <section class="chat">
-      <div class="chat-head"><div><b id="modeTitle">محادثة جديدة</b><small>Powered by Gemini AI</small></div><button id="clear" class="clear">مسح المحادثة</button></div>
-      <div id="messages" class="messages">
-        <div class="message assistant"><div class="avatar">TP</div><div class="bubble">أهلاً! أنا Tell Professor AI. اكتب سؤالك وهساعدك. ✨</div></div>
+      <div class="chat-head">
+        <div>
+          <b id="modeTitle">محادثة جديدة</b>
+          <small>Powered by Tell Professor AI</small>
+        </div>
+        <button id="clear" class="clear">مسح المحادثة</button>
       </div>
+
+      <div id="messages" class="messages">
+        <div class="message assistant">
+          <div class="avatar">TP</div>
+          <div class="bubble">أهلاً! أنا Tell Professor AI. اكتب سؤالك وهساعدك. ✨</div>
+        </div>
+      </div>
+
+      <section class="image-tools">
+        <h3>أدوات الصور</h3>
+        <div class="image-buttons">
+          <button id="galleryBtn" type="button">🖼️ اختيار صورة</button>
+          <button id="cameraBtn" type="button">📷 التقاط صورة</button>
+          <button id="generateBtn" type="button">🎨 توليد صورة</button>
+        </div>
+
+        <input id="galleryInput" type="file" accept="image/*" hidden>
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+
+        <div id="imagePreview" class="image-preview" hidden>
+          <img id="previewImage" alt="الصورة المختارة">
+          <button id="removeImage" type="button">إزالة الصورة</button>
+        </div>
+      </section>
+
       <div class="composer">
         <textarea id="prompt" rows="1" placeholder="اكتب سؤالك هنا..."></textarea>
         <button id="send" class="send" aria-label="إرسال">➤</button>
@@ -41,7 +75,8 @@
       <div class="hint">اضغط Enter للإرسال — Shift + Enter لسطر جديد</div>
     </section>
   </main>
-  <footer>Tell Professor AI · نسخة قابلة للنقل</footer>
+
+  <footer>Tell Professor AI · Windows & Android</footer>
 </div>
 <script src="app.js"></script>
 </body>
