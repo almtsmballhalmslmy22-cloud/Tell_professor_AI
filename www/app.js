@@ -1,3 +1,4 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
 import {
@@ -12,18 +13,18 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-// Firebase configuration
+// Firebase - المشروع الجديد
 const firebaseConfig = {
-  apiKey: "ضع_API_KEY_الخاص_بمشروعك_هنا",
-  authDomain: "tell-professor-ai.firebaseapp.com",
-  projectId: "tell-professor-ai",
-  storageBucket: "tell-professor-ai.firebasestorage.app",
-  messagingSenderId: "428530460091",
-  appId: "1:428530460091:web:8c84e71fec9dbd94a9909e",
-  measurementId: "G-XEXTHG073M"
+  apiKey: "AIzaSyDWXpZ2nxJpJ81sQCiiM6bO2SfkBp2zi5M",
+  authDomain: "tell-professor-ai-ac46e.firebaseapp.com",
+  projectId: "tell-professor-ai-ac46e",
+  storageBucket: "tell-professor-ai-ac46e.firebasestorage.app",
+  messagingSenderId: "332172483738",
+  appId: "1:332172483738:web:e776431c904f1fa4821323",
+  measurementId: "G-GFET594NSB"
 };
 
-// Google Apps Script deployment URL
+// Google Apps Script
 const API_URL = "https://script.google.com/macros/s/AKfycbxCrXROzx9GDsjJrh4ukg7gE94OPbojstKmpsTZ89DQJ443JKCOETO2c3Q1Knyhfmcx2A/exec";
 
 const firebaseApp = initializeApp(firebaseConfig);
@@ -81,7 +82,8 @@ function authErrorMessage(error) {
     "auth/invalid-credential": "بيانات تسجيل الدخول غير صحيحة.",
     "auth/too-many-requests": "محاولات كثيرة. انتظر قليلًا ثم حاول.",
     "auth/unauthorized-domain": "أضف عنوان التطبيق إلى Firebase Authorized domains.",
-    "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول."
+    "auth/popup-closed-by-user": "تم إغلاق نافذة تسجيل الدخول.",
+    "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "مفتاح Firebase غير صحيح. راجع إعدادات المشروع."
   };
 
   return errors[error?.code] || error?.message || "حدث خطأ في الحساب.";
@@ -312,7 +314,9 @@ async function sendMessage() {
         }
       : null;
 
-    const imageForDisplay = imageObjectUrl;
+    const imageForDisplay = imageToSend
+      ? `data:${imageToSend.mimeType};base64,${imageToSend.data}`
+      : null;
 
     const payload = {
       message: message || "اشرح محتوى الصورة.",
@@ -340,7 +344,6 @@ async function sendMessage() {
     loadingElement.textContent = "Professor AI يفكر...";
     messages?.appendChild(loadingElement);
 
-    // Send plain JSON text. The Apps Script reads e.postData.contents.
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
