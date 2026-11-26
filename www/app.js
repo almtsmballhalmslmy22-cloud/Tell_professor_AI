@@ -18,7 +18,7 @@ import {
 // =====================================
 
 const firebaseConfig = {
-  apiKey: "PUT_YOUR_FIREBASE_WEB_API_KEY_HERE",
+  apiKey: "AIzaSyDWXpZ2nxJpJ81sQCiiM6bO2SfkBp2zi5M",
   authDomain: "tell-professor-ai-ac46e.firebaseapp.com",
   projectId: "tell-professor-ai-ac46e",
   storageBucket: "tell-professor-ai-ac46e.firebasestorage.app",
