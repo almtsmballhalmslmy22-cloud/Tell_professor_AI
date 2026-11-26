@@ -316,11 +316,20 @@ async function sendMessage() {
       ? `data:${imageToSend.mimeType};base64,${imageToSend.data}`
       : null;
 
-    const payload = {
-      message: message || "اشرح محتوى الصورة.",
-      tool: currentTool,
-      image: imageToSend
-    };
+const user = auth.currentUser;
+
+if (!user) {
+  throw new Error("سجّل الدخول أولًا.");
+}
+
+const idToken = await user.getIdToken();
+
+const payload = {
+  message: message || "اشرح محتوى الصورة.",
+  tool: currentTool,
+  image: imageToSend,
+  idToken: idToken
+};
 
     addMessage(
       message || "اشرح الصورة.",
